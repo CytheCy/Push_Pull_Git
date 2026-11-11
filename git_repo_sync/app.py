@@ -45,6 +45,7 @@ class GitRepoSyncApp(tk.Tk):
             "border": "#5c5c5c" if dark else "#b8b8b8",
             "selection": "#4778c7" if dark else "#2f6fda",
             "selection_text": "#ffffff",
+            "activity_blue": "#78adff" if dark else "#1967d2",
         }
         self.configure(background=colors["background"])
         self.option_add("*Toplevel.background", colors["background"])
@@ -122,6 +123,7 @@ class GitRepoSyncApp(tk.Tk):
                 selectforeground=colors["selection_text"],
                 insertbackground=colors["foreground"],
             )
+            output.tag_configure("activity_blue", foreground=colors["activity_blue"])
 
     def _build_ui(self) -> None:
         container = ttk.Frame(self, padding=16)
@@ -241,7 +243,10 @@ class GitRepoSyncApp(tk.Tk):
                     result = value
                     assert isinstance(result, GitOperationResult)
                     self._append_output(
-                        f"[{result.status.upper()}] {result.repo.name}: {result.detail}\n"
+                        f"[{result.status.upper()}] {result.repo.name}: {result.detail}\n",
+                        blue_prefix=f"[{result.status.upper()}]"
+                        if result.status in {"pushed", "pulled"}
+                        else None,
                     )
                 elif event == "done":
                     results, log_file = value
@@ -259,9 +264,12 @@ class GitRepoSyncApp(tk.Tk):
             pass
         self.after(100, self._process_events)
 
-    def _append_output(self, text: str) -> None:
+    def _append_output(self, text: str, blue_prefix: str | None = None) -> None:
         self.output.configure(state="normal")
+        start = self.output.index("end-1c") if blue_prefix else None
         self.output.insert(tk.END, text)
+        if start is not None:
+            self.output.tag_add("activity_blue", start, f"{start}+{len(blue_prefix)}c")
         self.output.see(tk.END)
         self.output.configure(state="disabled")
 
