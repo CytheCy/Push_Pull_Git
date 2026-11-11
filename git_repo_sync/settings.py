@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import json
+import re
 from dataclasses import asdict, dataclass
 from pathlib import Path
 
@@ -16,6 +17,7 @@ class AppSettings:
     commit_template: str = "Automated sync {date}"
     recursive: bool = True
     appearance: str = "light"
+    window_geometry: str = "860x620"
 
     @classmethod
     def load(cls, path: Path = SETTINGS_FILE) -> "AppSettings":
@@ -27,6 +29,10 @@ class AppSettings:
         settings = cls(**{key: value for key, value in raw.items() if key in allowed})
         if settings.appearance not in {"light", "dark"}:
             settings.appearance = "light"
+        if not isinstance(settings.window_geometry, str) or not re.fullmatch(
+            r"\d+x\d+(?:[+-]\d+[+-]\d+)?", settings.window_geometry
+        ):
+            settings.window_geometry = "860x620"
         return settings
 
     def save(self, path: Path = SETTINGS_FILE) -> None:

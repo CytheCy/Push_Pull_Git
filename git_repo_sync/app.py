@@ -15,9 +15,10 @@ class GitRepoSyncApp(tk.Tk):
     def __init__(self) -> None:
         super().__init__()
         self.title("Git Repo Sync")
-        self.geometry("860x620")
-        self.minsize(700, 500)
         self.settings = AppSettings.load()
+        self.geometry(self.settings.window_geometry)
+        self.minsize(700, 500)
+        self.protocol("WM_DELETE_WINDOW", self._close)
         self.style = ttk.Style(self)
         self.style.theme_use("clam")
         self._apply_theme()
@@ -279,6 +280,11 @@ class GitRepoSyncApp(tk.Tk):
         self.sync_button.configure(state=state)
         if busy:
             self.status_text.set("Git operation in progress…")
+
+    def _close(self) -> None:
+        self.settings.window_geometry = self.geometry()
+        self.settings.save()
+        self.destroy()
 
     def _show_settings(self) -> None:
         dialog = tk.Toplevel(self)
