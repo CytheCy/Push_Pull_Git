@@ -145,7 +145,11 @@ class GitRepoSyncApp(tk.Tk):
         list_frame = ttk.Frame(container)
         list_frame.grid(row=3, column=0, columnspan=3, sticky="nsew")
         self.repo_list = tk.Listbox(
-            list_frame, selectmode=tk.EXTENDED, activestyle="dotbox", exportselection=False
+            list_frame,
+            height=6,
+            selectmode=tk.EXTENDED,
+            activestyle="dotbox",
+            exportselection=False,
         )
         scrollbar = ttk.Scrollbar(list_frame, orient="vertical", command=self.repo_list.yview)
         self.repo_list.configure(yscrollcommand=scrollbar.set)
@@ -161,12 +165,12 @@ class GitRepoSyncApp(tk.Tk):
         ttk.Label(container, textvariable=self.status_text).grid(
             row=5, column=0, columnspan=3, sticky="w"
         )
-        self.output = tk.Text(container, height=10, state="disabled", wrap="word")
+        self.output = tk.Text(container, height=16, state="disabled", wrap="word")
         self.output.grid(row=6, column=0, columnspan=3, sticky="nsew", pady=(6, 0))
 
         container.columnconfigure(0, weight=1)
-        container.rowconfigure(3, weight=3)
-        container.rowconfigure(6, weight=2)
+        container.rowconfigure(3, weight=1)
+        container.rowconfigure(6, weight=4)
 
     def _browse(self) -> None:
         selected = filedialog.askdirectory(initialdir=self.repo_root.get() or str(Path.home()))
