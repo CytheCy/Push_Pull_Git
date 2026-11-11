@@ -208,13 +208,6 @@ class GitRepoSyncApp(tk.Tk):
             messagebox.showinfo("Nothing selected", "Select at least one repository.", parent=self)
             return
         repositories = [self.repositories[index] for index in indices]
-        if not messagebox.askyesno(
-            "Confirm push / pull",
-            f"Synchronize {len(repositories)} selected repositories with origin?\n\n"
-            "This may pull updates or stage, commit, and push local changes as needed.",
-            parent=self,
-        ):
-            return
         self._set_busy(True)
         self._append_output(f"\nSYNC started for {len(repositories)} repositories…\n")
         thread = threading.Thread(
