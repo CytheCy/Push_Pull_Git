@@ -7,6 +7,7 @@ A small Python/Tkinter desktop app for synchronizing a selected group of Git rep
 - Scans a chosen folder for Git repositories (optionally including nested folders).
 - Lets you select all, some, or none of the discovered repositories.
 - **Push / Pull selected** fetches each repository and chooses what it needs: a fast-forward-only pull, a push, or both.
+- **Pull / Push, Shutdown** runs the same sync, then shuts down the PC if every selected repository succeeds (including repositories already up to date). Any sync failure leaves the PC running.
 - Working-tree changes are staged and committed with a dated message before they are pushed. Existing unpushed commits are detected too.
 - A repository can opt into a pre-commit build by providing an executable `.git-repo-sync-build` script at its root. The build runs after pulling and before changes are staged; a failed build stops that repository's sync.
 - Records every result in a dated log file and displays results in the app.
@@ -30,6 +31,8 @@ python3 main.py
 ```
 
 Choose the folder containing your repositories, click **Scan**, select the desired repositories, and use **Push / Pull selected**. Settings and logs default to `~/.git-repo-sync/`.
+
+Use **Pull / Push, Shutdown** to power off automatically after a successful sync. Save work in other applications before clicking it. Shutdown uses the operating system's power command (`systemctl poweroff` on Linux); permission or command errors are displayed in the app.
 
 Use **Settings… → Appearance** to switch between the light and dark themes. The choice is
 saved for future sessions.

@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import queue
 import subprocess
+import sys
 import threading
 import tkinter as tk
 from pathlib import Path
@@ -28,6 +29,7 @@ class GitRepoSyncApp(tk.Tk):
         self.repositories: list[Path] = []
         self.events: queue.Queue[tuple[str, object]] = queue.Queue()
         self._busy = False
+        self._shutdown_after_sync = False
         self._build_ui()
         self._apply_theme()
         self.after(100, self._process_events)
@@ -163,6 +165,12 @@ class GitRepoSyncApp(tk.Tk):
         actions.grid(row=4, column=0, columnspan=3, sticky="ew", pady=12)
         self.sync_button = ttk.Button(actions, text="Push / Pull selected", command=self._run)
         self.sync_button.pack(side="left")
+        self.shutdown_button = ttk.Button(
+            actions,
+            text="Pull / Push, Shutdown",
+            command=lambda: self._run(shutdown_after=True),
+        )
+        self.shutdown_button.pack(side="left", padx=(8, 0))
         ttk.Button(actions, text="Settings…", command=self._show_settings).pack(side="right")
 
         ttk.Label(container, textvariable=self.status_text).grid(
@@ -209,14 +217,19 @@ class GitRepoSyncApp(tk.Tk):
     def _clear_selection(self) -> None:
         self.repo_list.selection_clear(0, tk.END)
 
-    def _run(self) -> None:
+    def _run(self, shutdown_after: bool = False) -> None:
+        if self._busy:
+            return
         indices = self.repo_list.curselection()
         if not indices:
             messagebox.showinfo("Nothing selected", "Select at least one repository.", parent=self)
             return
         repositories = [self.repositories[index] for index in indices]
+        self._shutdown_after_sync = shutdown_after
         self._set_busy(True)
         self._append_output(f"\nSYNC started for {len(repositories)} repositories…\n")
+        if shutdown_after:
+            self._append_output("The PC will shut down after all selected repositories sync successfully.\n")
         thread = threading.Thread(
             target=self._worker, args=(repositories,), daemon=True
         )
@@ -258,12 +271,39 @@ class GitRepoSyncApp(tk.Tk):
                     )
                     self._append_output("FINISHED!\n")
                     self._set_busy(False)
+                    shutdown_after = self._shutdown_after_sync
+                    self._shutdown_after_sync = False
+                    if shutdown_after:
+                        if results and not failures:
+                            self._shutdown_pc()
+                        else:
+                            self._append_output("Shutdown cancelled: sync did not complete successfully.\n")
                 elif event == "fatal":
+                    self._shutdown_after_sync = False
                     self._set_busy(False)
                     messagebox.showerror("Operation failed", str(value), parent=self)
         except queue.Empty:
             pass
         self.after(100, self._process_events)
+
+    def _shutdown_pc(self) -> None:
+        if sys.platform == "win32":
+            command = ["shutdown", "/s", "/t", "0"]
+        elif sys.platform == "darwin":
+            command = ["shutdown", "-h", "now"]
+        else:
+            command = ["systemctl", "poweroff"]
+        try:
+            self.settings.window_geometry = self.geometry()
+            self.settings.save()
+            self.status_text.set("Sync succeeded. Shutting down the PC…")
+            self._append_output("Requesting PC shutdown…\n")
+            subprocess.run(command, check=True, capture_output=True, text=True, timeout=10)
+        except (OSError, subprocess.SubprocessError) as exc:
+            detail = (getattr(exc, "stderr", None) or str(exc)).strip()
+            self.status_text.set("Sync succeeded, but shutdown failed.")
+            self._append_output(f"Shutdown failed: {detail}\n")
+            messagebox.showerror("Shutdown failed", detail, parent=self)
 
     def _append_output(self, text: str, blue_prefix: str | None = None) -> None:
         self.output.configure(state="normal")
@@ -278,6 +318,7 @@ class GitRepoSyncApp(tk.Tk):
         self._busy = busy
         state = "disabled" if busy else "normal"
         self.sync_button.configure(state=state)
+        self.shutdown_button.configure(state=state)
         if busy:
             self.status_text.set("Git operation in progress…")
 
